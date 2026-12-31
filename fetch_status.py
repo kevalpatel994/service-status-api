@@ -16,16 +16,28 @@ def fetch_status():
         list: A list of dictionaries containing the status information for each tube line.
     """
     params = {
-        "app_key": "API_KEY"
+        "app_key": API_KEY
     }
 
     response = requests.get(URL, params=params, timeout=10)
 
     response.raise_for_status()
     return response.json()
-        
+
+def extract_statuses(lines):
+    statuses = []
+    for line in lines:
+        for status in line.get("lineStatuses", []):
+            statuses.append({
+                "line_id": line["id"],
+                "line_name": line["name"],
+                "severity": status["statusSeverity"],
+                "description": status["statusSeverityDescription"],
+                "category": status.get("disruption", {}).get("category"),
+                "reason": status.get("reason")
+            })
+    return statuses
 
 if __name__ == "__main__":
-    lines = fetch_status()
-    print(len(lines))
-    print(lines[0]["name"])
+    for row in extract_statuses(fetch_status()):
+        print(row)
